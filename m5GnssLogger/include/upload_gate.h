@@ -12,7 +12,8 @@
 class UploadGate {
 public:
   explicit UploadGate(uint16_t minValidSeconds)
-      : _minValidSeconds(minValidSeconds) {}
+      : _minValidSeconds(minValidSeconds) {
+  }
 
   /** @brief 有効な位置を1件書き込めたときに呼ぶ */
   void onValidSample() {

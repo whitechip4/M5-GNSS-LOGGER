@@ -55,5 +55,5 @@ jobs:
 
     - name: Run Biome format check
       run: |
-        npm install -g -D @biomejs/biome
-        biome check ./cloud
+        # Use the version pinned in package.json so new Biome releases do not break CI
+        cd cloud/workers/gpx-converter-scheduler && npx --no-install biome check ../../../cloud

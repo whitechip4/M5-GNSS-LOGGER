@@ -65,9 +65,9 @@ for pages_env in production preview; do
   printf '%s' "$CRON_SECRET" | npx wrangler pages secret put CRON_SECRET --project-name=gpx-converter --env="$pages_env"
 done
 
-# Deploy
+# Deploy (only public/ is served as static files; functions/ is picked up from this directory)
 echo "Deploying to Cloudflare Pages Functions (Production)..."
-npx wrangler pages deploy . --project-name=gpx-converter --branch=production --commit-dirty=true
+npx wrangler pages deploy public --project-name=gpx-converter --branch=production --commit-dirty=true
 
 echo "Deployment complete!"
 echo "Pages Function URL: https://gpx-converter.<your-account>.workers.dev/gpx-converter"

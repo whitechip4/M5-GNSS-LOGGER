@@ -20,7 +20,7 @@ Deployed to production branch with:
 For testing changes before production:
 ```bash
 cd cloud/pages-functions/gpx-converter
-npx wrangler pages deploy . --project-name=gpx-converter
+npx wrangler pages deploy public --project-name=gpx-converter
 ```
 
 Preview URL: `https://<deploy-branch>.<your-project-name>.pages.dev/gpx-converter`

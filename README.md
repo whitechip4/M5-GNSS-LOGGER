@@ -33,7 +33,7 @@ GNSSデータの取得、SDカード保存、WiFi接続時のR2アップロー�
 - **データ取得**: 1秒ごとのGNSSデータ取得（u-bloxライブラリ使用）
 - **データ保存**: SDカードへのCSV保存（フィルタリング済みデータ + 生データ）
 - **WiFi接続**: 指定SSID検出時に自動接続
-- **R2アップロード**: AWS Signature V4による直接PUTアップロード
+- **アップロード**: 受付Worker経由でR2へ保存（本体はR2の鍵を持たない）
 - **NTP同期**: WiFi接続時の時刻同期（失敗時はGPS時刻でフォールバック）
 
 #### 2. Cloudflare Pages Functions (cloud/pages-functions/gpx-converter/)
@@ -53,6 +53,13 @@ Pages Functionsを定期的または手動でトリガーします。
 - **HTTPトリガー**: `POST /trigger`で手動実行可能
 - **ヘルスチェック**: `GET /test`で動作確認
 
+#### 4. Cloudflare Log Uploader Worker (cloud/workers/log-uploader/)
+
+M5Stackから記録ファイルを受け取り、R2に保存します。本体を紛失しても過去の記録が読まれないよう、新しいファイルの追加だけを受け付けます。
+
+- **アップロード**: `PUT /upload/gnss_csv_data_YYYYMMDD_HHMMSS.csv`（`Authorization: Bearer <UPLOAD_TOKEN>`）
+- **できないこと**: 読み出し・一覧・上書き・削除
+
 ## クイックスタート
 
 ### 前提条件
@@ -69,11 +76,6 @@ Cloudflare DashboardでR2バケットを作成します：
 1. **R2バケット作成**
    - Dashboard → R2 → Create Bucket
    - バケット名: 任意の名前（例: `gnss-bucket`）
-
-2. **R2 APIトークン作成**
-   - R2 → Manage R2 API Tokens → Create API Token
-   - パーミッション: Object Read & Write
-   - 作成されたAccess KeyとSecret Keyを保存
 
 ### 2. Cloudflare設定ファイルの作成
 
@@ -95,6 +97,9 @@ CLOUDFLARE_API_TOKEN=your_api_token_here
 # R2 Bucket Name (手順1で作成したバケット名)
 R2_BUCKET_NAME=your_bucket_name_here
 
+# M5Stackがアップロードに使うトークン (openssl rand -hex 32 で生成)
+UPLOAD_TOKEN=your_upload_token_here
+
 # Pages Function URL (後ほどデプロイ後に確認)
 PAGES_FUNCTION_URL=https://gpx-converter.<your-project>.pages.dev/gpx-converter
 ```
@@ -113,12 +118,16 @@ cp m5GnssLogger/include/.env.example.h m5GnssLogger/include/.env.h
 #define WIFI_SSID "your_wifi_ssid"
 #define WIFI_PASSWORD "your_wifi_password"
 
-// R2設定
-#define R2_ACCOUNT_ID "your_account_id_here"
-#define R2_BUCKET_NAME "your_bucket_name_here"
-#define R2_ACCESS_KEY "your_access_key_here"
-#define R2_SECRET_KEY "your_secret_key_here"
-#define R2_REGION "auto"
+// アップロード先（cloud/workers/log-uploader をデプロイすると表示されるホスト名）
+#define UPLOAD_HOST "gnss-log-uploader.<your-account>.workers.dev"
+// .dev.vars の UPLOAD_TOKEN と同じ値
+#define UPLOAD_TOKEN "your_upload_token_here"
+```
+
+受付Workerは次のコマンドでデプロイします：
+
+```bash
+bash cloud/workers/log-uploader/deploy.sh
 ```
 
 ### 4. Scheduler Workerのデプロイ
@@ -251,7 +260,7 @@ bash deploy.sh
 
 機密ファイルをコミットしないでください。これらは`.gitignore`によってバージョン管理から除外されています：
 
-- `m5GnssLogger/include/.env.h` - WiFi/R2設定ファイル
+- `m5GnssLogger/include/.env.h` - WiFi/アップロード設定ファイル
 - `cloud/.config/.dev.vars` - Cloudflare Workers/Pages環境変数
 
 代わりに以下のテンプレートファイルを使用してください：
@@ -277,7 +286,7 @@ cp cloud/.config/.dev.vars.example cloud/.config/.dev.vars
 
 - WiFi SSIDとパスワード
 - Cloudflare Account ID
-- R2 Access KeyとSecret Key
+- アップロード用トークン（`UPLOAD_TOKEN`）
 - Cloudflare API Token
 
 これらの値を誤ってGitHubなどに公開しないよう、十分に注意してください。

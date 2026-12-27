@@ -1,0 +1,9 @@
+name = "gnss-log-uploader"
+main = "src/uploader.ts"
+compatibility_date = "2024-01-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "${R2_BUCKET_NAME}"

@@ -9,11 +9,9 @@
 #define WIFI_SSID "your_wifi_ssid"
 #define WIFI_PASSWORD "your_wifi_password"
 
-// R2 Configuration
-#define R2_ACCOUNT_ID "your_account_id_here"
-#define R2_BUCKET_NAME "your_bucket_name_here"
-#define R2_ACCESS_KEY "your_access_key_here"
-#define R2_SECRET_KEY "your_secret_key_here"
-#define R2_REGION "auto"
+// Upload Configuration (cloud/workers/log-uploader)
+// The token can only add new files. Never put R2 keys on the device.
+#define UPLOAD_HOST "gnss-log-uploader.<your-account>.workers.dev"
+#define UPLOAD_TOKEN "your_upload_token_here"
 
 #endif  // ENV_H

@@ -31,7 +31,7 @@ void stopVibration();
 #if DEBUG_ENABLED
 /**
  * @brief Unified debug print function
- * @param tag Module tag (e.g., "MAIN", "R2", "WiFi")
+ * @param tag Module tag (e.g., "MAIN", "UPLOAD", "WiFi")
  * @param format Printf-style format string
  * @param ... Variable arguments
  */

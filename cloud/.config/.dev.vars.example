@@ -18,6 +18,10 @@ CONVERSION_DAYS=3
 # Shared secret required to trigger conversion (generate with: openssl rand -hex 32)
 CRON_SECRET=your_secret_here
 
+# Token the logger uses to upload new files (generate with: openssl rand -hex 32)
+# Set the same value as UPLOAD_TOKEN in m5GnssLogger/include/.env.h
+UPLOAD_TOKEN=your_upload_token_here
+
 # Pages Function URL for scheduler worker
 PAGES_FUNCTION_URL=https://<your-project-name>.gpx-converter.pages.dev/gpx-converter
 

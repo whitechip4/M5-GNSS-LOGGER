@@ -14,16 +14,17 @@
 
 ## プロジェクト概要
 
-* M5スタックでGNSSデータをCSVで記録し、CloudflareのR2に記録したCSVデータをPutでアップロードする。
+* M5スタックでGNSSデータをCSVで記録し、受付Worker経由でCloudflareのR2にCSVデータをアップロードする。
 * アップロードされたR2のCSVデータをPages FunctionsでGPXに変換する
 * Pages Functionsの変換は、Scheduler WorkerによってCronで定期的にトリガ、またはHttpアクセスによってトリガされる。
 
-M5-GNSS-LOGGERは、3つの主要コンポーネントからなるGNSS（GPS）ロギングシステムです：
+M5-GNSS-LOGGERは、4つの主要コンポーネントからなるGNSS（GPS）ロギングシステムです：
 1. **M5Stack Core2ファームウェア** ([m5GnssLogger/](m5GnssLogger/)) - GPSデータを取得しCloudflare R2にアップロード
 2. **Cloudflare Pages Functions** ([cloud/pages-functions/gpx-converter/](cloud/pages-functions/gpx-converter/)) - R2にあるCSVをGPX形式に変換しR2に出力する
 3. **Cloudflare Scheduler Worker** ([cloud/workers/gpx-converte-scheduler/](cloud/workers/gpx-converter-scheduler/)) - 2.のPages Functionsを定期的または手動でトリガする
+4. **Cloudflare Log Uploader Worker** ([cloud/workers/log-uploader/](cloud/workers/log-uploader/)) - 1.からCSVを受け取りR2に保存する（追加専用）
 
-**データフロー**: M5StackがGNSSデータを取得 → SDカードに保存 → 対象WiFi検出時にR2にアップロード → Workerが自動的にトリガー → FunctionsがCSVをGPXに変換
+**データフロー**: M5StackがGNSSデータを取得 → SDカードに保存 → 対象WiFi検出時にLog Uploader Worker経由でR2にアップロード → Workerが自動的にトリガー → FunctionsがCSVをGPXに変換
 
 
 ## コーディング規則
@@ -115,8 +116,8 @@ npm run format
 | Display | [display.h](m5GnssLogger/include/display.h) | [display.cpp](m5GnssLogger/src/display.cpp) | 画面描画（LovyanGFX）、ダブルバッファリング |
 | Storage | [storage.h](m5GnssLogger/include/storage.h) | [storage.cpp](m5GnssLogger/src/storage.cpp) | SDカードへのCSV書き込み、ファイル名生成 |
 | WiFi | [my_wifi.h](m5GnssLogger/include/my_wifi.h) | [my_wifi.cpp](m5GnssLogger/src/my_wifi.cpp) | WiFi接続管理、SSID検出 |
-| R2 | [r2.h](m5GnssLogger/include/r2.h) | [r2.cpp](m5GnssLogger/src/r2.cpp) | Cloudflare R2アップロード（AWS Signature V4） |
-| Upload Manager | [upload_manager.h](m5GnssLogger/include/upload_manager.h) | [upload_manager.cpp](m5GnssLogger/src/upload_manager.cpp) | WiFi接続とR2アップロードの統合管理 |
+| Log Uploader | [log_uploader.h](m5GnssLogger/include/log_uploader.h) | [log_uploader.cpp](m5GnssLogger/src/log_uploader.cpp) | 受付Workerへのアップロード（証明書検証あり） |
+| Upload Manager | [upload_manager.h](m5GnssLogger/include/upload_manager.h) | [upload_manager.cpp](m5GnssLogger/src/upload_manager.cpp) | WiFi接続とアップロードの統合管理 |
 
 **主要な型**: [`GNSS_DATA`](m5GnssLogger/include/config.h:10)構造体は、全てのGNSS読み取り値（緯度/経度/高度/速度/時刻/fix品質）を含みます。
 
@@ -124,7 +125,7 @@ npm run format
 
 **アップロード対象の条件**: 有効な位置の記録が合計 `UPLOAD_MIN_VALID_SECONDS`（60秒、[`include/config.h`](m5GnssLogger/include/config.h)）に達した時点で、初めて送信待ち（SDの `/unuploaded.txt`）に登録する（[`include/upload_gate.h`](m5GnssLogger/include/upload_gate.h)）。満たないファイルはSDに残るだけで送信されない。
 
-**バージョン情報**: [`include/version.h`](m5GnssLogger/include/version.h) の `FIRMWARE_VERSION` をリリース時に手動で上げる。git リビジョンとビルド日は [`tools/version.py`](m5GnssLogger/tools/version.py)（PlatformIO の extra_scripts）がビルド時に注入し、起動ログ・詳細表示・R2 アップロードの `x-amz-meta-firmware` に `1.1.0+d7160f2` の形式で出る。未コミット変更ありでビルドすると `-dirty` が付くので、実機に焼く前にコミットすること。
+**バージョン情報**: [`include/version.h`](m5GnssLogger/include/version.h) の `FIRMWARE_VERSION` をリリース時に手動で上げる。git リビジョンとビルド日は [`tools/version.py`](m5GnssLogger/tools/version.py)（PlatformIO の extra_scripts）がビルド時に注入し、起動ログ・詳細表示・R2 のメタデータ `firmware` に `1.1.0+d7160f2` の形式で出る。未コミット変更ありでビルドすると `-dirty` が付くので、実機に焼く前にコミットすること。
 
 ### Cloudflare Scheduler Worker ([cloud/workers/gpx-converter-scheduler/src/scheduler.ts](cloud/workers/gpx-converter-scheduler/src/scheduler.ts))
 
@@ -133,6 +134,14 @@ npm run format
   - HTTPトリガー: `POST /trigger` で手動実行可能
 - **機能**: Pages FunctionsのGPX変換エンドポイントを呼び出し
 - **環境変数**: `PAGES_FUNCTION_URL` でPages FunctionsのURLを指定
+
+### Cloudflare Log Uploader Worker ([cloud/workers/log-uploader/src/uploader.ts](cloud/workers/log-uploader/src/uploader.ts))
+
+- **エンドポイント**: `PUT /upload/gnss_csv_data_YYYYMMDD_HHMMSS.csv` のみ。`gnss-data/YYYYMMDD/` に保存し、`X-Timezone` / `X-Firmware` を customMetadata に記録する
+- **認証**: `Authorization: Bearer <UPLOAD_TOKEN>`。未設定なら常に拒否
+- **追加専用**: 本体の紛失に備え、読み出し・一覧・削除は用意せず、既存ファイルも上書きしない。**R2の鍵を本体に持たせないこと**
+- **再送**: 同じ大きさのファイルが保存済みなら200、異なる場合は409（本体は送信待ちから外し、SDに残す）
+- **デプロイ**: `cloud/workers/log-uploader/deploy.sh`（Node.js 22以上）
 
 ### Cloudflare Pages Functions ([cloud/pages-functions/gpx-converter/functions/gpx-converter.ts](cloud/pages-functions/gpx-converter/functions/gpx-converter.ts))
 
@@ -154,7 +163,7 @@ npm run format
 ## セキュリティ
 
 機密ファイルをコミットしないでください。これらはgitignoreされています：
-- `m5GnssLogger/.env` - WiFi認証情報、R2キーが含まれます
+- `m5GnssLogger/.env` - WiFi認証情報、アップロード用トークンが含まれます
 - `cloud/.config/.dev.vars` - Cloudflare認証情報が含まれます
 
 代わりにテンプレートファイルを使用してください：

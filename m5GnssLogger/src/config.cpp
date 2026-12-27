@@ -27,8 +27,8 @@ namespace AppConfig {
 // WiFi設定（デフォルトは空文字列）
 WIFI_CONFIG _wifiConfig = {"", ""};
 
-// R2設定（デフォルトは空文字列）
-R2_CONFIG _r2Config = {"", "", "", "", "auto"};
+// アップロード先の設定（デフォルトは空文字列）
+UPLOAD_CONFIG _uploadConfig = {"", ""};
 
 // ============================================================================
 // Configuration Accessors
@@ -38,16 +38,16 @@ const WIFI_CONFIG* getWifiConfig() {
   return &_wifiConfig;
 }
 
-const R2_CONFIG* getR2Config() {
-  return &_r2Config;
+const UPLOAD_CONFIG* getUploadConfig() {
+  return &_uploadConfig;
 }
 
 bool isWifiConfigured() {
   return strlen(_wifiConfig.ssid) > 0;
 }
 
-bool isR2Configured() {
-  return strlen(_r2Config.accountId) > 0 && strlen(_r2Config.accessKey) > 0;
+bool isUploadConfigured() {
+  return strlen(_uploadConfig.host) > 0 && strlen(_uploadConfig.token) > 0;
 }
 
 int8_t getTimezoneOffset() {
@@ -100,29 +100,14 @@ void loadConfig() {
   _wifiConfig.password[sizeof(_wifiConfig.password) - 1] = '\0';
 #endif
 
-#ifdef R2_ACCOUNT_ID
-  strncpy(_r2Config.accountId, R2_ACCOUNT_ID, sizeof(_r2Config.accountId) - 1);
-  _r2Config.accountId[sizeof(_r2Config.accountId) - 1] = '\0';
+#ifdef UPLOAD_HOST
+  strncpy(_uploadConfig.host, UPLOAD_HOST, sizeof(_uploadConfig.host) - 1);
+  _uploadConfig.host[sizeof(_uploadConfig.host) - 1] = '\0';
 #endif
 
-#ifdef R2_BUCKET_NAME
-  strncpy(_r2Config.bucketName, R2_BUCKET_NAME, sizeof(_r2Config.bucketName) - 1);
-  _r2Config.bucketName[sizeof(_r2Config.bucketName) - 1] = '\0';
-#endif
-
-#ifdef R2_ACCESS_KEY
-  strncpy(_r2Config.accessKey, R2_ACCESS_KEY, sizeof(_r2Config.accessKey) - 1);
-  _r2Config.accessKey[sizeof(_r2Config.accessKey) - 1] = '\0';
-#endif
-
-#ifdef R2_SECRET_KEY
-  strncpy(_r2Config.secretKey, R2_SECRET_KEY, sizeof(_r2Config.secretKey) - 1);
-  _r2Config.secretKey[sizeof(_r2Config.secretKey) - 1] = '\0';
-#endif
-
-#ifdef R2_REGION
-  strncpy(_r2Config.region, R2_REGION, sizeof(_r2Config.region) - 1);
-  _r2Config.region[sizeof(_r2Config.region) - 1] = '\0';
+#ifdef UPLOAD_TOKEN
+  strncpy(_uploadConfig.token, UPLOAD_TOKEN, sizeof(_uploadConfig.token) - 1);
+  _uploadConfig.token[sizeof(_uploadConfig.token) - 1] = '\0';
 #endif
 }
 

@@ -1,14 +1,14 @@
-#ifndef R2_ROOT_CA_H
-#define R2_ROOT_CA_H
+#ifndef ROOT_CA_H
+#define ROOT_CA_H
 
 /**
- * @brief R2（*.r2.cloudflarestorage.com）の証明書検証に使うルート証明書
+ * @brief 受付Worker（*.workers.dev）の証明書検証に使うルート証明書
  *
- * 現在のR2はGoogle Trust Services発行の証明書を使う。Cloudflareが発行元を
- * Let's Encryptへ切り替えても接続できるよう、そのルートも含めている。
+ * 現在のCloudflareはGoogle Trust Services発行の証明書を使う。発行元が
+ * Let's Encryptへ切り替わっても接続できるよう、そのルートも含めている。
  * アップロードがTLSエラーで失敗するようになったら、発行元の変更を確認すること。
  */
-static const char R2_ROOT_CA[] =
+static const char ROOT_CA[] =
     // GTS Root R4（有効期限: Jun 22 00:00:00 2036 GMT）
     "-----BEGIN CERTIFICATE-----\n"
     "MIICCTCCAY6gAwIBAgINAgPlwGjvYxqccpBQUjAKBggqhkjOPQQDAzBHMQswCQYD\n"
@@ -125,4 +125,4 @@ static const char R2_ROOT_CA[] =
     "/q4AaOeMSQ+2b1tbFfLn\n"
     "-----END CERTIFICATE-----\n";
 
-#endif  // R2_ROOT_CA_H
+#endif  // ROOT_CA_H

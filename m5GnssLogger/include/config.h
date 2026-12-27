@@ -162,19 +162,16 @@ typedef struct {
 } WIFI_CONFIG;
 
 // ============================================================================
-// R2 Configuration
+// Upload Configuration
 // ============================================================================
 
 /**
- * @brief R2設定構造体
+ * @brief アップロード先（受付Worker）の設定構造体
  */
 typedef struct {
-  char accountId[64];
-  char bucketName[64];
-  char accessKey[128];
-  char secretKey[128];
-  char region[32];
-} R2_CONFIG;
+  char host[128];
+  char token[128];
+} UPLOAD_CONFIG;
 
 // ============================================================================
 // Application Configuration Namespace
@@ -192,16 +189,16 @@ namespace AppConfig {
 const WIFI_CONFIG* getWifiConfig();
 
 /**
- * @brief R2設定を取得
- * @return R2設定構造体へのポインタ
+ * @brief アップロード先の設定を取得
+ * @return アップロード設定構造体へのポインタ
  */
-const R2_CONFIG* getR2Config();
+const UPLOAD_CONFIG* getUploadConfig();
 
 /**
  * @brief 設定を.env.hのプリプロセッサマクロから読み込む
  *
  * この関数はsetup()内で呼び出し、.env.hで定義された
- * WIFI_SSID, R2_ACCOUNT_IDなどのマクロから実行時設定にコピーします
+ * WIFI_SSID, UPLOAD_HOSTなどのマクロから実行時設定にコピーします
  *
  * .env.hファイルが存在しない場合、各設定は空文字列のままです
  */
@@ -214,10 +211,10 @@ void loadConfig();
 bool isWifiConfigured();
 
 /**
- * @brief R2設定がされているか確認
+ * @brief アップロード先が設定されているか確認
  * @return 設定されている場合true
  */
-bool isR2Configured();
+bool isUploadConfigured();
 
 /**
  * @brief タイムゾーンオフセットを取得（時間単位）
@@ -248,7 +245,7 @@ void saveTimezoneToNvs();
 
 // 内部実装用（config.cppで定義）
 extern WIFI_CONFIG _wifiConfig;
-extern R2_CONFIG _r2Config;
+extern UPLOAD_CONFIG _uploadConfig;
 
 }  // namespace AppConfig
 

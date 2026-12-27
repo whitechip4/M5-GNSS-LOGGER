@@ -10,7 +10,7 @@
 #include "storage.h"
 #include "util.h"
 #include "my_wifi.h"
-#include "r2.h"
+#include "log_uploader.h"
 #include "upload_manager.h"
 #include "upload_gate.h"
 
@@ -19,9 +19,9 @@ GnssModule gnssModule(Serial2);
 DisplayModule displayModule;
 StorageModule storageModule;
 MyWiFiModule wifiModule;
-R2Module r2Module;
+LogUploader logUploader;
 AXP192 axp192;
-UploadManager uploadManager(displayModule, wifiModule, r2Module, storageModule);
+UploadManager uploadManager(displayModule, wifiModule, logUploader, storageModule);
 UploadGate uploadGate(UPLOAD_MIN_VALID_SECONDS);
 
 // グローバル変数

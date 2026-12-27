@@ -6,9 +6,9 @@
  *
  * FIRMWARE_VERSION はリリース時に手動で上げる（セマンティックバージョン）。
  * FIRMWARE_GIT_REV / FIRMWARE_BUILD_DATE は tools/version.py がビルド時に git から注入する。
- * 起動ログと詳細表示に出し、R2 アップロード時に x-amz-meta-firmware としてファイルにも刻印する。
+ * 起動ログと詳細表示に出し、アップロード時に R2 のメタデータ firmware としてファイルにも刻印する。
  */
-#define FIRMWARE_VERSION "1.2.0"
+#define FIRMWARE_VERSION "1.3.0"
 
 #ifndef FIRMWARE_GIT_REV
 #define FIRMWARE_GIT_REV "unknown"

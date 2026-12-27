@@ -5,11 +5,11 @@
 
 UploadManager::UploadManager(DisplayModule& display,
                              MyWiFiModule& wifi,
-                             R2Module& r2,
+                             LogUploader& uploader,
                              StorageModule& storage)
     : _display(display)
     , _wifi(wifi)
-    , _r2(r2)
+    , _uploader(uploader)
     , _storage(storage) {
 }
 
@@ -38,12 +38,12 @@ bool UploadManager::stopAndUpload(const GNSS_DATA& gnssData) {
     return false;
   }
 
-  // R2設定があればアップロード
+  // アップロード先の設定があればアップロード
   bool uploadSuccess = false;
-  if (AppConfig::isR2Configured()) {
-    uploadSuccess = _uploadToR2();
+  if (AppConfig::isUploadConfigured()) {
+    uploadSuccess = _uploadQueuedFiles();
   } else {
-    debug_print("UPLOAD", " R2 credentials not configured, skipping upload");
+    debug_print("UPLOAD", " Upload destination not configured, skipping upload");
   }
 
   // WiFi切断
@@ -148,14 +148,7 @@ void UploadManager::_setGPSTime(const GNSS_DATA& gnssData) {
   debug_print("UPLOAD", " Using GPS time: %s", timeStr);
 }
 
-bool UploadManager::_uploadToR2() {
-  const auto* r2Cfg = AppConfig::getR2Config();
-  debug_print("UPLOAD", " R2 Account ID: %s", r2Cfg->accountId);
-  debug_print("UPLOAD", " R2 Bucket: %s", r2Cfg->bucketName);
-  debug_print("UPLOAD", " R2 Region: %s", r2Cfg->region);
-  debug_print("UPLOAD", " R2 Access Key length: %d", strlen(r2Cfg->accessKey));
-  _r2.begin(r2Cfg->accountId, r2Cfg->bucketName, r2Cfg->accessKey, r2Cfg->secretKey, r2Cfg->region);
-
+bool UploadManager::_uploadQueuedFiles() {
   _display.logMessage("Starting upload...");
 
   // キューを使ってアップロード
@@ -165,11 +158,7 @@ bool UploadManager::_uploadToR2() {
 
   // キューから順番にアップロード（失敗時は中断）
   while (_storage.getNextFileToUpload(filename, sizeof(filename))) {
-    // R2キーを生成：filenameから日付部分を抽出してR2パスを作成
-    char remoteKey[256];
-    _generateR2Key(filename, remoteKey, sizeof(remoteKey));
-
-    debug_print("UPLOAD", " Uploading: %s -> %s", filename, remoteKey);
+    debug_print("UPLOAD", " Uploading: %s", filename);
 
     // ファイル名を表示（basenameのみ）
     const char* basename = filename;
@@ -182,8 +171,13 @@ bool UploadManager::_uploadToR2() {
     snprintf(uploadMsg, sizeof(uploadMsg), "Uploading: %s...", basename);
     _display.logMessage(uploadMsg);
 
-    // アップロード試行（ストリーミング版を使用）
-    if (_r2.uploadFileStream(filename, remoteKey, AppConfig::getTimezoneOffset())) {
+    const UploadResult result = _uploader.uploadFile(filename, AppConfig::getTimezoneOffset());
+    if (result == UploadResult::kConflict) {
+      // 再送しても成功しないため、後続のファイルを止めないよう送信待ちから外す（SDには残る）
+      _storage.removeFileFromUploadList(filename);
+      _display.logMessage("Already exists: kept on SD");
+      debug_print("UPLOAD", " Already exists on the server: %s", filename);
+    } else if (result == UploadResult::kStored) {
       // 成功したらキューから削除
       _storage.removeFileFromUploadList(filename);
       uploadedCount++;
@@ -219,14 +213,4 @@ bool UploadManager::_uploadToR2() {
     debug_print("UPLOAD", " Batch upload complete: %d files", uploadedCount);
     return true;
   }
-}
-
-void UploadManager::_generateR2Key(const char* filename, char* remoteKey, size_t remoteKeySize) {
-  // filename: "/gnss_csv_data_20250115_143000.csv" -> remoteKey:
-  // "gnss-data/20250115/gnss_csv_data_20250115_143000.csv"
-  const char* basename = filename + 1;  // 先頭の'/'をスキップ
-  char dateStr[9];
-  strncpy(dateStr, basename + 14, 8);  // "gnss_csv_data_"の後ろ8文字（YYYYMMDD）
-  dateStr[8] = '\0';
-  snprintf(remoteKey, remoteKeySize, "gnss-data/%s/%s", dateStr, basename);
 }

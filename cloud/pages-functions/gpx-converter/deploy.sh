@@ -30,6 +30,11 @@ if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
   unset CLOUDFLARE_API_TOKEN
 fi
 
+if [ -z "$CRON_SECRET" ]; then
+  echo "Error: CRON_SECRET not set in .dev.vars (generate one with: openssl rand -hex 32)"
+  exit 1
+fi
+
 # Cleanup function to restore wrangler.toml on exit
 cleanup() {
   if [ -f "wrangler.toml.bak" ]; then
@@ -46,13 +51,19 @@ cp wrangler.toml wrangler.toml.bak
 
 # Substitute environment variables in wrangler.toml
 sed -i "s|\${R2_BUCKET_NAME}|${R2_BUCKET_NAME}|g" wrangler.toml
-sed -i "s|\${CRON_SECRET}|${CRON_SECRET}|g" wrangler.toml
 
 # Export API token for wrangler (only when set; empty value would override OAuth)
 if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
   export CLOUDFLARE_API_TOKEN
 fi
 export CLOUDFLARE_ACCOUNT_ID
+
+# Register the shared secret used to authenticate callers. Deployments to the
+# "production" branch run in the Preview environment unless it is configured as
+# the project's production branch, so set it for both environments.
+for pages_env in production preview; do
+  printf '%s' "$CRON_SECRET" | npx wrangler pages secret put CRON_SECRET --project-name=gpx-converter --env="$pages_env"
+done
 
 # Deploy
 echo "Deploying to Cloudflare Pages Functions (Production)..."

@@ -38,6 +38,11 @@ if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
   exit 1
 fi
 
+if [ -z "$CRON_SECRET" ]; then
+  echo "Error: CRON_SECRET not set in .dev.vars (generate one with: openssl rand -hex 32)"
+  exit 1
+fi
+
 # Cleanup function to restore wrangler.toml on exit
 cleanup() {
   if [ -f "wrangler.toml.bak" ]; then
@@ -63,6 +68,9 @@ export CLOUDFLARE_API_TOKEN
 npm install
 DEPLOY_OUTPUT=$(npm run deploy 2>&1 | tr -d '\r')
 echo "$DEPLOY_OUTPUT"
+
+# Register the shared secret sent to the Pages Function and required by /trigger
+printf '%s' "$CRON_SECRET" | npx wrangler secret put CRON_SECRET
 
 # After successful deployment, generate worker URL file
 # Extract the worker URL from wrangler output (format: https://worker-name.subdomain.workers.dev)

@@ -1,5 +1,9 @@
+import { isAuthorized } from "./auth";
+
 export interface Env {
   PAGES_FUNCTION_URL: string;
+  /** Pages Function と共有するシークレット（wrangler secret で設定） */
+  CRON_SECRET: string;
 }
 
 async function triggerPagesFunction(env: Env): Promise<Response> {
@@ -10,6 +14,7 @@ async function triggerPagesFunction(env: Env): Promise<Response> {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${env.CRON_SECRET}`,
       },
     });
 
@@ -56,7 +61,7 @@ async function triggerPagesFunction(env: Env): Promise<Response> {
 
 export default {
   /**
-   * Manual trigger endpoint - POST /trigger
+   * Manual trigger endpoint - POST /trigger (Authorization: Bearer <CRON_SECRET>)
    */
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -70,6 +75,9 @@ export default {
 
     // Manual trigger endpoint
     if (url.pathname === "/trigger" && request.method === "POST") {
+      if (!(await isAuthorized(request, env.CRON_SECRET))) {
+        return new Response("Unauthorized", { status: 401 });
+      }
       return triggerPagesFunction(env);
     }
 

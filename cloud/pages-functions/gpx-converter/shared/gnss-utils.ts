@@ -7,6 +7,8 @@ import { buildIndexEntry, type TrackIndexEntry } from "./track-index";
 export interface Env {
   BUCKET: R2Bucket;
   CONVERSION_DAYS?: string;
+  /** 呼び出し元を確認する共有シークレット（wrangler pages secret で設定） */
+  CRON_SECRET?: string;
 }
 
 export interface GNSSPoint extends TrackPoint {

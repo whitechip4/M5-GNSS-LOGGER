@@ -150,9 +150,19 @@ if [ "$HEALTH_ONLY" = true ]; then
   exit 0
 fi
 
+# /trigger requires the shared secret (CRON_SECRET)
+if [ -z "$CRON_SECRET" ] && [ -f ../../.config/.dev.vars ]; then
+  CRON_SECRET=$(set -a; source ../../.config/.dev.vars; printf '%s' "$CRON_SECRET")
+fi
+if [ -z "$CRON_SECRET" ]; then
+  echo "Error: CRON_SECRET not set (environment or cloud/.config/.dev.vars)" >&2
+  exit 1
+fi
+
 # Trigger conversion
 echo "Triggering conversion..."
 TRIGGER_RESPONSE=$(curl $CURL_OPTS -X POST "${SCHEDULER_WORKER_URL}/trigger" \
+  -H @<(printf 'Authorization: Bearer %s' "$CRON_SECRET") \
   -H "Content-Type: application/json")
 echo "$TRIGGER_RESPONSE" | format_json
 echo ""

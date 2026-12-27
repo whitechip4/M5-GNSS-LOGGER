@@ -200,13 +200,14 @@ curl https://gpx-converter-scheduler.<account>.workers.dev/test
 ```
 
 ### 手動トリガー（HTTP）
+変換の起動には共有シークレット `CRON_SECRET`（`cloud/.config/.dev.vars`、デプロイスクリプトが登録）が必須。無い・違う場合は401になる。
 ```bash
 # Scheduler経由でトリガー
-curl -X POST https://gpx-converter-scheduler.<account>.workers.dev/trigger
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://gpx-converter-scheduler.<account>.workers.dev/trigger
 
 # Pages Functionsを直接トリガー
-curl -X POST https://gpx-converter.<account>.pages.dev/gpx-converter
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://gpx-converter.<account>.pages.dev/gpx-converter
 
 # クリーナー変更後に全期間のGPXを再生成（既存GPXを上書き。1回5ファイルずつ、remainingが0になるまで繰り返す）
-while curl -s -X POST "https://gpx-converter.<account>.pages.dev/gpx-converter?force=1&days=0&limit=5" | tee /dev/stderr | grep -qv '"remaining":0'; do :; done
+while curl -s -X POST -H "Authorization: Bearer $CRON_SECRET" "https://gpx-converter.<account>.pages.dev/gpx-converter?force=1&days=0&limit=5" | tee /dev/stderr | grep -qv '"remaining":0'; do :; done
 ```

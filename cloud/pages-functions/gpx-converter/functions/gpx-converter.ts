@@ -1,4 +1,5 @@
 import type { PagesFunction } from "@cloudflare/workers-types";
+import { isAuthorized } from "../shared/auth";
 import {
   type Env,
   GPX_GENERATOR_VERSION,
@@ -78,6 +79,13 @@ async function listObjectsByDateRange(bucket: R2Bucket, dateDates: string[]): Pr
 
 export const onRequest: PagesFunction<Env> = async (context) => {
   const { env, request } = context;
+
+  if (request.method !== "POST") {
+    return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
+  }
+  if (!(await isAuthorized(request, env.CRON_SECRET))) {
+    return new Response("Unauthorized", { status: 401 });
+  }
 
   console.log("Pages Function triggered:", request.method, request.url);
 

@@ -1,4 +1,5 @@
 #include "r2.h"
+#include "r2_root_ca.h"
 #include "version.h"
 #include "display.h"
 #include "util.h"
@@ -133,7 +134,7 @@ bool R2Module::_uploadStreamData(Stream& stream,
                                  const char* remoteKey,
                                  int8_t timezoneOffset) {
   WiFiClientSecure client;
-  client.setInsecure();
+  client.setCACert(R2_ROOT_CA);
 
   // Parse host from endpoint
   String endpoint = String(_endpoint);
@@ -218,7 +219,7 @@ bool R2Module::uploadData(const char* data,
   displayModule.logMessage("Uploading to R2...");
 
   WiFiClientSecure client;
-  client.setInsecure();  // For HTTPS
+  client.setCACert(R2_ROOT_CA);
 
   // Parse host from endpoint
   String endpoint = String(_endpoint);

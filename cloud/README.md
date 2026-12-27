@@ -39,8 +39,8 @@ The Scheduler Worker runs every hour (at minute 0) and automatically:
 Trigger GPX conversion anytime via HTTP request:
 
 ```bash
-# Process all CSV files
-curl https://gpx-converter.<your-account>.workers.dev/gpx-converter
+# CRON_SECRET must match the value in cloud/.config/.dev.vars
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://gpx-converter-scheduler.<your-account>.workers.dev/trigger
 ```
 
 Response example:
@@ -69,6 +69,7 @@ Required environment variables:
 - `CLOUDFLARE_ACCOUNT_ID` - Cloudflare account ID
 - `CLOUDFLARE_API_TOKEN` - API token with Workers Scripts (Edit) + R2 (Edit) permissions
 - `R2_BUCKET_NAME` - R2 bucket name (e.g., `gnss-data`)
+- `CRON_SECRET` - Shared secret required to trigger conversion. Requests without it are rejected (generate with `openssl rand -hex 32`; registered by the deploy scripts)
 - `PAGES_FUNCTION_URL` - URL to Pages Functions endpoint (e.g., `https://<project-name>.gpx-converter.pages.dev/gpx-converter`)
 
 ## Deployment

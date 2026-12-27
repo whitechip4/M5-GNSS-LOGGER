@@ -438,4 +438,4 @@ void R2Module::_hmacSha256Binary(const char* key,
                   (const unsigned char*)data,
                   dataLen,
                   output);
-}
+}

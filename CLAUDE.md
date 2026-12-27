@@ -122,6 +122,8 @@ npm run format
 
 **環境設定**: `include/.env.h`ファイルから設定を読み込みます（gitignore対象）。テンプレートは[`.env.example.h`](m5GnssLogger/include/env.example.h)を参照。
 
+**アップロード対象の条件**: 有効な位置の記録が合計 `UPLOAD_MIN_VALID_SECONDS`（60秒、[`include/config.h`](m5GnssLogger/include/config.h)）に達した時点で、初めて送信待ち（SDの `/unuploaded.txt`）に登録する（[`include/upload_gate.h`](m5GnssLogger/include/upload_gate.h)）。満たないファイルはSDに残るだけで送信されない。
+
 **バージョン情報**: [`include/version.h`](m5GnssLogger/include/version.h) の `FIRMWARE_VERSION` をリリース時に手動で上げる。git リビジョンとビルド日は [`tools/version.py`](m5GnssLogger/tools/version.py)（PlatformIO の extra_scripts）がビルド時に注入し、起動ログ・詳細表示・R2 アップロードの `x-amz-meta-firmware` に `1.1.0+d7160f2` の形式で出る。未コミット変更ありでビルドすると `-dirty` が付くので、実機に焼く前にコミットすること。
 
 ### Cloudflare Scheduler Worker ([cloud/workers/gpx-converter-scheduler/src/scheduler.ts](cloud/workers/gpx-converter-scheduler/src/scheduler.ts))

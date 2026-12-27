@@ -12,6 +12,7 @@
 #include "my_wifi.h"
 #include "r2.h"
 #include "upload_manager.h"
+#include "upload_gate.h"
 
 // グローバルインスタンス
 GnssModule gnssModule(Serial2);
@@ -21,6 +22,7 @@ MyWiFiModule wifiModule;
 R2Module r2Module;
 AXP192 axp192;
 UploadManager uploadManager(displayModule, wifiModule, r2Module, storageModule);
+UploadGate uploadGate(UPLOAD_MIN_VALID_SECONDS);
 
 // グローバル変数
 GNSS_DATA gnssData;
@@ -33,6 +35,21 @@ DISPLAY_MODE viewMode = DISPLAY_MODE_DETAIL;
 // ファイル名（setupで初期化）
 char fileName[BUFFER_FILENAME_MAX] = "";
 char fileRawDataName[BUFFER_FILENAME_RAW_MAX] = "";
+
+/**
+ * @brief 有効な位置を記録し、十分な長さになったら送信待ちに登録する
+ *
+ * 登録に失敗した場合は、次の有効な位置を記録したときに再試行する
+ */
+void _recordValidData() {
+  if (!storageModule.writeData(gnssData, fileName)) {
+    return;
+  }
+  uploadGate.onValidSample();
+  if (uploadGate.shouldQueue() && storageModule.addFileToUploadList(fileName)) {
+    uploadGate.markQueued();
+  }
+}
 
 void _runTimezoneSettingMode() {
   int8_t offset = AppConfig::getTimezoneOffset();
@@ -196,13 +213,12 @@ void setup() {
 
   // 初期データ書き込み（GNSSデータが有効な場合のみ）
   if (gnssModule.isValid(gnssData)) {
-    storageModule.writeData(gnssData, fileName);
+    _recordValidData();
     storageModule.writeRawData(gnssData, fileRawDataName);
     debug_print("MAIN", "Initial data recorded");
   }
 
-  // アップロードキューにファイルを追加
-  storageModule.addFileToUploadList(fileName);
+  // 送信待ちへの登録は、有効な記録がUPLOAD_MIN_VALID_SECONDSに達してから行う
   // Raw CSVファイルはR2にアップロードしない（SDカードには保存継続）
 
   // GNSSデータ安定待機
@@ -230,7 +246,13 @@ void _stopRecording() {
   debug_print("MAIN", "Recording stopped");
   delay(DELAY_GENERAL_TIMING_MS);
 
-  // アップロードマネージャーで処理
+  if (!uploadGate.isQueued()) {
+    displayModule.logMessage("Too short: not uploaded");
+    debug_print("MAIN", "Valid data is too short, keeping the file on SD only");
+    delay(DELAY_UPLOAD_MESSAGE_MS);
+  }
+
+  // アップロードマネージャーで処理（以前の未送信ファイルはここで送る）
   uploadManager.stopAndUpload(gnssData);
 }
 
@@ -321,7 +343,7 @@ void loop() {
 
       // 有効なデータのみ書き込み（記録中のみ）
       if (isRecording && isGpsOk) {
-        storageModule.writeData(gnssData, fileName);
+        _recordValidData();
       }
     }
   }

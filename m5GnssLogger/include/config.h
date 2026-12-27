@@ -68,6 +68,12 @@ typedef struct {
 #define GNSS_JUMP_REACCEPT_MS 10000
 
 /**
+ * @brief アップロード対象にする最短の記録時間 [秒]
+ * 有効な位置の記録が合計でこの秒数に満たないファイルは、SDに残すだけで送信しない
+ */
+#define UPLOAD_MIN_VALID_SECONDS 60
+
+/**
  * @brief バッテリー設定
  */
 #define BATTERY_VOLTAGE_THRESHOLD 3.6f
